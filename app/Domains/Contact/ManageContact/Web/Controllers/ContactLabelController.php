@@ -18,16 +18,17 @@ class ContactLabelController extends Controller
     {
         $vault = Vault::findOrFail($vaultId);
 
-        $contacts = Label::find($labelId)
-            ->contacts()
-            ->where('vault_id', $request->route()->parameter('vault'))
+        $contacts = $vault->contacts()
             ->where('listed', true)
+            ->whereHas('labels', function ($query) use ($labelId) {
+                $query->where('labels.id', $labelId);
+            })
             ->orderBy('created_at', 'asc')
             ->paginate(10);
 
         return Inertia::render('Vault/Contact/Index', [
             'layoutData' => VaultIndexViewHelper::layoutData($vault),
-            'data' => ContactIndexViewHelper::data($contacts, $vault, $labelId, Auth::user()),
+            'data' => ContactIndexViewHelper::data($contacts, $vault, [$labelId], $request->user()),
             'paginator' => PaginatorHelper::getData($contacts),
         ]);
     }

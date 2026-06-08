@@ -30,6 +30,13 @@ class ContactController extends Controller
         $contacts = $vault->contacts()
             ->where('listed', true);
 
+        $labelIds = $request->input('labels', []);
+        if (count($labelIds) > 0) {
+            $contacts->whereHas('labels', function ($query) use ($labelIds) {
+                $query->whereIn('labels.id', $labelIds);
+            }, '=', count($labelIds));
+        }
+
         $column_to_order = preg_replace('/^%([a-z_]+)%.*$/', '$1', Auth::user()->name_order);
 
         switch (Auth::user()->contact_sort_order) {
@@ -47,7 +54,7 @@ class ContactController extends Controller
 
         return Inertia::render('Vault/Contact/Index', [
             'layoutData' => VaultIndexViewHelper::layoutData($vault),
-            'data' => ContactIndexViewHelper::data($contacts, $vault, null, Auth::user()),
+            'data' => ContactIndexViewHelper::data($contacts, $vault, $labelIds, Auth::user()),
             'paginator' => PaginatorHelper::getData($contacts),
         ]);
     }

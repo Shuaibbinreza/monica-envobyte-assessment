@@ -6,6 +6,7 @@ import PrettyLink from '@/Shared/Form/PrettyLink.vue';
 import Avatar from '@/Shared/Avatar.vue';
 import Pagination from '@/Components/Pagination.vue';
 import Dropdown from '@/Shared/Form/Dropdown.vue';
+import { ref } from 'vue';
 
 const props = defineProps({
   layoutData: Object,
@@ -16,6 +17,31 @@ const props = defineProps({
 const form = useForm({
   sort_order: props.data.user_contact_sort_order,
 });
+
+const selectedLabels = ref([...props.data.current_labels]);
+
+const isSelected = (labelId) => {
+  return selectedLabels.value.includes(labelId);
+};
+
+const toggleLabel = (labelId) => {
+  if (isSelected(labelId)) {
+    selectedLabels.value = selectedLabels.value.filter((id) => id !== labelId);
+  } else {
+    selectedLabels.value = [...selectedLabels.value, labelId];
+  }
+  applyFilter();
+};
+
+const applyFilter = () => {
+  router.visit(props.data.url.contact.index, {
+    data: {
+      labels: selectedLabels.value.length > 0 ? selectedLabels.value : undefined,
+    },
+    preserveState: true,
+    preserveScroll: true,
+  });
+};
 
 const update = () => {
   axios.put(props.data.url.sort.update, form).then((response) => {
@@ -37,25 +63,22 @@ const update = () => {
               <div class="mb-3 border-b border-gray-200 dark:border-gray-700">{{ $t('Labels') }}</div>
               <ul v-if="data.labels.length > 0">
                 <li class="mb-1">
-                  <div v-if="data.current_label">
-                    <Link :href="data.url.contact.index" class="text-blue-500 hover:underline">
-                      {{ $t('View all') }}
-                    </Link>
-                  </div>
-                  <div v-if="!data.current_label">
+                  <span class="text-sm" :class="selectedLabels.length === 0 ? 'font-semibold' : 'text-blue-500 hover:underline cursor-pointer'" @click="selectedLabels = []; applyFilter()">
                     {{ $t('View all') }}
-                  </div>
+                  </span>
                 </li>
                 <li v-for="label in data.labels" :key="label.id" class="mb-1">
-                  <div v-if="label.id !== data.current_label">
-                    <Link :href="label.url.show" class="text-blue-500 hover:underline">
+                  <label class="flex items-center cursor-pointer">
+                    <input
+                      type="checkbox"
+                      :checked="isSelected(label.id)"
+                      class="rounded-xs border-gray-300 text-indigo-600 shadow-xs focus:border-indigo-300 focus:ring-3 focus:ring-indigo-200/50 dark:border-gray-700 dark:bg-gray-900 dark:text-indigo-400 dark:focus:border-indigo-700 dark:focus:ring-indigo-800/50"
+                      @change="toggleLabel(label.id)" />
+                    <span class="ms-2" :class="isSelected(label.id) ? 'font-semibold' : 'text-blue-500 hover:underline'">
                       {{ label.name }}
-                    </Link>
-                    <span class="text-sm text-gray-500">({{ label.count }})</span>
-                  </div>
-                  <div v-if="label.id === data.current_label">
-                    {{ label.name }} <span class="text-sm text-gray-500">({{ label.count }})</span>
-                  </div>
+                    </span>
+                    <span class="ms-1 text-sm text-gray-500">({{ label.count }})</span>
+                  </label>
                 </li>
               </ul>
 

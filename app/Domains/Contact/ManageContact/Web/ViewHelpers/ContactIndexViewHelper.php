@@ -8,7 +8,7 @@ use App\Models\Vault;
 
 class ContactIndexViewHelper
 {
-    public static function data($contacts, Vault $vault, ?int $labelId, User $user): array
+    public static function data($contacts, Vault $vault, ?array $labelIds, User $user): array
     {
         $contactCollection = collect();
         foreach ($contacts as $contact) {
@@ -45,7 +45,7 @@ class ContactIndexViewHelper
         return [
             'contacts' => $contactCollection,
             'labels' => $labelsCollection,
-            'current_label' => $labelId,
+            'current_labels' => $labelIds ?? [],
             'user_contact_sort_order' => $user->contact_sort_order,
             'contact_sort_orders' => collect([
                 [
